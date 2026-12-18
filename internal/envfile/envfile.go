@@ -33,6 +33,8 @@ var liteDefaults = []struct {
 	// 离线环境默认跳过 DuckDB 联网安装扩展，避免启动时因外网不可达而阻塞；
 	// 需要 Excel/空间扩展时可显式设置 DUCKDB_SKIP_EXTENSION_LOAD=0。
 	{"DUCKDB_SKIP_EXTENSION_LOAD", "1"},
+	// 个人桌面与本地服务默认仅监听回环地址，避免局域网暴露；需要共享时可显式设为 0.0.0.0。
+	{"SERVER_HOST", "127.0.0.1"},
 	{"OLLAMA_BASE_URL", "http://127.0.0.1:11434"},
 }
 

@@ -184,7 +184,7 @@ docker pull docker.m.daocloud.io/wechatopenai/weknora-ui:v0.5.0
 ## 性能
 
 ### Q16: 大文档上传慢怎么办？
-docreader 是 CPU 密集型，建议横向扩容：在 docker-compose 中调高 docreader 服务的 \`deploy.replicas\`，或独立部署到更强的机器。
+文档解析是 CPU 密集型任务，建议拆分大文档后分批上传，或在硬件配置更高的机器上处理。
 
 ### Q17: 嵌入吞吐瓶颈
 切换到本地 Ollama + GPU 加速，或用商用 API 的批量端点（如 OpenAI 的 batch API）。设置 \`EMBED_BATCH_SIZE=64\` 显著提升吞吐。
@@ -247,9 +247,9 @@ Agent 编排器负责 ReAct 循环，工具调用通过 MCP 协议或内置注�
 
 docker compose up -d
 
-3.2.2 Kubernetes Helm
+3.2.2 集群编排
 
-适合规模化部署。Helm chart 在 helm/ 目录，包含 statefulset、配置 secret、ingress 模版。可与现有 PG / Redis 集群对接。
+适合规模化部署。集群编排配置包含有状态服务、配置密钥与访问入口模板，可与现有数据库和缓存集群对接。
 
 3.3 配置最佳实践
 
@@ -261,7 +261,7 @@ docker compose up -d
 
 4.1 升级流程
 
-蓝绿或滚动均可。升级前必看 CHANGELOG 中是否有 schema 变更，迁移先于业务镜像替换。
+蓝绿或滚动均可。升级前必看版本发布说明中是否有 schema 变更，迁移先于业务镜像替换。
 
 4.2 备份与恢复
 

@@ -2,7 +2,7 @@
 
 package skilltree
 
-// Lock is process-local elsewhere: only macOS ships a host sandbox today.
+// Windows 版使用进程内锁。
 func (t *Tree) Lock(name string) (func(), error) {
 	if err := validName(name); err != nil {
 		return nil, err

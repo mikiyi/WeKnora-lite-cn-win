@@ -32,13 +32,15 @@ WeKnora Lite 是可在单台 Windows 电脑上离线运行的个人知识库问�
 | `STREAM_MANAGER_TYPE` | `memory` | 内存队列 |
 | `NEO4J_ENABLE` / `ENABLE_GRAPH_RAG` | `false` | 关闭图数据库与 GraphRAG |
 | `WEKNORA_SANDBOX_MODE` | `disabled` | 关闭代码沙箱 |
+| `DUCKDB_SKIP_EXTENSION_LOAD` | `1` | 离线跳过 DuckDB 扩展安装；Excel/空间数据分析需改为 `0` 并联网安装扩展 |
+| `SERVER_HOST` | `127.0.0.1` | 默认仅监听本机；局域网共享可改为 `0.0.0.0` |
 | `OLLAMA_BASE_URL` | `http://127.0.0.1:11434` | 本地 Ollama 地址 |
 
 ### 常用配置项
 
 - `GIN_MODE=release`：生产模式，关闭调试信息。
 - `LOG_LEVEL=info`：日志级别；`LOG_PATH` 可指定日志文件。
-- `SERVER_HOST` / `SERVER_PORT`：监听地址与端口，默认 `0.0.0.0:8080`；仅本机使用建议设为 `127.0.0.1`。
+- `SERVER_HOST` / `SERVER_PORT`：监听地址与端口，默认 `127.0.0.1:8080`；如需局域网共享可改为 `SERVER_HOST=0.0.0.0` 并放行防火墙。
 - `CONCURRENCY_POOL_SIZE=3`：并发处理数。
 
 配置文件加载优先级：进程环境变量 > `ENV_FILE` 指定文件 > 程序目录 `.env.lite` > 当前目录 `.env.lite`。程序不会读取 `.env`。
@@ -54,6 +56,8 @@ WeKnora Lite 是可在单台 Windows 电脑上离线运行的个人知识库问�
 3. **创建知识库**：新建知识库并上传 PDF、Word、PPT、Excel、Markdown、TXT 等文档，等待解析完成。
 4. **开始问答**：进入对话页面选择知识库提问，回答会附带引用来源。
 5. **整理 Wiki（可选）**：在知识库设置中开启 Wiki，自动生成可浏览、可编辑的 Wiki 页面。
+
+> 说明：为保障离线可用，Lite 默认设置 `DUCKDB_SKIP_EXTENSION_LOAD=1`，不会联网下载 DuckDB 扩展；这仅影响对话中的 Excel/空间数据分析工具，不影响文档上传与知识库解析。如需使用该分析工具，请在 `.env.lite` 中设置 `DUCKDB_SKIP_EXTENSION_LOAD=0` 并联网启动一次以下载扩展。
 
 ## 四、核心功能
 

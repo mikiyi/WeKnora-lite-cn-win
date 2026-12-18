@@ -11,18 +11,9 @@ import (
 	"github.com/joho/godotenv"
 )
 
-// desktopConfigRoot finds the directory holding config for this executable:
-// Contents/Resources in a packaged .app, or the repo above a wails dev bundle.
-// It goes by the executable and never the working directory, so starting the
-// app from an untrusted folder cannot supply its config, keys or database.
+// desktopConfigRoot 从可执行文件所在目录向上查找 config/config.yaml。
+// 只依据可执行文件位置而非工作目录，避免从不受信任的目录启动时加载恶意配置、密钥或数据库。
 func desktopConfigRoot(execPath string) (string, bool) {
-	normalized := filepath.ToSlash(execPath)
-	if i := strings.Index(normalized, ".app/Contents/MacOS"); i >= 0 {
-		resources := filepath.Join(filepath.FromSlash(normalized[:i+len(".app/Contents")]), "Resources")
-		if hasDesktopConfig(resources) {
-			return resources, true
-		}
-	}
 	dir := filepath.Dir(execPath)
 	for {
 		if hasDesktopConfig(dir) {

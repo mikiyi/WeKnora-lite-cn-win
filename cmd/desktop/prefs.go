@@ -25,9 +25,7 @@ type desktopPrefs struct {
 // is how the two drift.
 
 func desktopConfigDir() (string, error) {
-	// Tests (and some Unix setups) isolate via XDG_CONFIG_HOME. Darwin's
-	// UserConfigDir ignores that variable, so honor it first or prefs tests
-	// write into the real Application Support directory.
+	// 测试可通过 XDG_CONFIG_HOME 隔离配置目录，优先使用该变量。
 	if xdg := strings.TrimSpace(os.Getenv("XDG_CONFIG_HOME")); xdg != "" {
 		return xdg, nil
 	}

@@ -38,6 +38,16 @@ jobs:
         shell: pwsh
         run: ./scripts/win/package.ps1
 
+      - name: 运行 Go 单元测试
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $cgoDir = (Resolve-Path "dist/.cgo").Path -replace '\\', '/'
+          $env:CGO_CFLAGS = "-Wno-deprecated-declarations -I$cgoDir"
+          $env:CGO_CXXFLAGS = "-Wno-deprecated-declarations"
+          go test ./cmd/desktop/... ./internal/envfile/... ./internal/productdocs/... ./internal/config/... -count=1
+          if ($LASTEXITCODE -ne 0) { throw "Go 测试失败" }
+
       - name: 冒烟验证
         shell: pwsh
         run: ./scripts/win/verify.ps1 -SkipBuild

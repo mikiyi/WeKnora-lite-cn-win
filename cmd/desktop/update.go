@@ -30,6 +30,8 @@ type githubRelease struct {
 	Assets  []githubAsset `json:"assets"`
 }
 
+const weknoraReleaseAPIURL = "https://api.github.com/repos/mikiyi/WeKnora-lite-cn-win/releases/latest"
+
 func checkUpdate(ctx context.Context, currentVersion string, showUpToDate bool, autoDownload bool) {
 	go func() {
 		if currentVersion == "unknown" || currentVersion == "" {
@@ -50,7 +52,7 @@ func checkUpdate(ctx context.Context, currentVersion string, showUpToDate bool, 
 		}
 
 		client := &http.Client{Timeout: 10 * time.Second}
-		req, err := http.NewRequest("GET", "https://api.github.com/repos/Tencent/WeKnora/releases/latest", nil)
+		req, err := http.NewRequest("GET", weknoraReleaseAPIURL, nil)
 		if err != nil {
 			logger.Warnf(context.Background(), "Check update failed: %v", err)
 			return
@@ -79,6 +81,20 @@ func checkUpdate(ctx context.Context, currentVersion string, showUpToDate bool, 
 			return
 		}
 		defer resp.Body.Close()
+
+		if resp.StatusCode == http.StatusNotFound {
+			logger.Infof(context.Background(), "No release found at %s", weknoraReleaseAPIURL)
+			if showUpToDate {
+				wailsruntime.MessageDialog(ctx, wailsruntime.MessageDialogOptions{
+					Type:          wailsruntime.InfoDialog,
+					Title:         "检查更新",
+					Message:       "当前还没有发布可用的更新版本。",
+					Buttons:       []string{"确定"},
+					DefaultButton: "确定",
+				})
+			}
+			return
+		}
 
 		if resp.StatusCode != http.StatusOK {
 			logger.Warnf(context.Background(), "GitHub API returned status code: %d", resp.StatusCode)
@@ -111,7 +127,7 @@ func checkUpdate(ctx context.Context, currentVersion string, showUpToDate bool, 
 
 		if semver.IsValid(latestVersion) && semver.IsValid(currentVersion) {
 			if semver.Compare(latestVersion, currentVersion) > 0 {
-				assetURL, assetName := findBestAsset(release.Assets, runtime.GOOS, runtime.GOARCH)
+				assetURL, assetName := findBestAsset(release.Assets, runtime.GOARCH)
 
 				if autoDownload && assetURL != "" {
 					// Silent download in background
@@ -151,17 +167,7 @@ func checkUpdate(ctx context.Context, currentVersion string, showUpToDate bool, 
 	}()
 }
 
-func findBestAsset(assets []githubAsset, goos, goarch string) (string, string) {
-	osKeyword := ""
-	switch goos {
-	case "darwin":
-		osKeyword = "mac"
-	case "windows":
-		osKeyword = "win"
-	case "linux":
-		osKeyword = "linux"
-	}
-
+func findBestAsset(assets []githubAsset, goarch string) (string, string) {
 	archKeyword := ""
 	switch goarch {
 	case "amd64":
@@ -170,41 +176,30 @@ func findBestAsset(assets []githubAsset, goos, goarch string) (string, string) {
 		archKeyword = "arm64"
 	}
 
-	// 1. Try to match both OS and Arch
-	for _, asset := range assets {
-		name := strings.ToLower(asset.Name)
-		if strings.Contains(name, osKeyword) && (strings.Contains(name, archKeyword) || strings.Contains(name, "universal") || strings.Contains(name, "aarch64")) {
-			return asset.BrowserDownloadURL, asset.Name
-		}
-	}
-
-	// 2. Try to match OS only (e.g. universal binaries without arch in name)
-	for _, asset := range assets {
-		name := strings.ToLower(asset.Name)
-		if strings.Contains(name, osKeyword) {
-			return asset.BrowserDownloadURL, asset.Name
-		}
-	}
-
-	// 3. MacOS specific fallback (e.g. .dmg)
-	if goos == "darwin" {
+	// Windows 桌面版只能执行 .exe 安装器，避免把 zip 等压缩包误当成安装程序。
+	pick := func(match func(name string) bool) (string, string) {
 		for _, asset := range assets {
-			if strings.HasSuffix(strings.ToLower(asset.Name), ".dmg") {
+			name := strings.ToLower(asset.Name)
+			if !strings.HasSuffix(name, ".exe") {
+				continue
+			}
+			if match(name) {
 				return asset.BrowserDownloadURL, asset.Name
 			}
 		}
+		return "", ""
 	}
-
-	// 4. Windows specific fallback (e.g. .exe)
-	if goos == "windows" {
-		for _, asset := range assets {
-			if strings.HasSuffix(strings.ToLower(asset.Name), ".exe") {
-				return asset.BrowserDownloadURL, asset.Name
-			}
+	if archKeyword != "" {
+		if url, name := pick(func(n string) bool {
+			return strings.Contains(n, archKeyword) && (strings.Contains(n, "installer") || strings.Contains(n, "setup"))
+		}); url != "" {
+			return url, name
+		}
+		if url, name := pick(func(n string) bool { return strings.Contains(n, archKeyword) }); url != "" {
+			return url, name
 		}
 	}
-
-	return "", ""
+	return pick(func(string) bool { return true })
 }
 
 func downloadAndInstall(ctx context.Context, url string, filename string, currentVersion string, latestVersion string, silent bool) {
@@ -312,102 +307,32 @@ func desktopAboutVersion() string {
 	return "unknown"
 }
 
-// applyUpdateAndRestart applies the downloaded update and restarts the application
+// applyUpdateAndRestart 在 Windows 上运行下载好的安装程序并重启应用。
 func applyUpdateAndRestart(ctx context.Context, savePath string) {
-	if runtime.GOOS == "windows" {
-		scriptPath := filepath.Join(os.TempDir(), "weknora_update.bat")
-		execPath, err := os.Executable()
-		if err != nil {
-			logger.Warnf(context.Background(), "Failed to get executable path: %v", err)
-			return
-		}
-		scriptContent := fmt.Sprintf(`@echo off
+	if !strings.HasSuffix(strings.ToLower(savePath), ".exe") {
+		logger.Warnf(context.Background(), "Unsupported update file: %s", savePath)
+		return
+	}
+	scriptPath := filepath.Join(os.TempDir(), "weknora_update.bat")
+	execPath, err := os.Executable()
+	if err != nil {
+		logger.Warnf(context.Background(), "Failed to get executable path: %v", err)
+		return
+	}
+	scriptContent := fmt.Sprintf(`@echo off
 timeout /t 2 /nobreak
 start /wait "" "%s" /S
 start "" "%s"
 del "%%~f0"
 `, savePath, execPath)
-		os.WriteFile(scriptPath, []byte(scriptContent), 0755)
-
-		cmd := exec.Command("cmd.exe", "/C", "start", "/b", scriptPath)
-		cmd.Start()
-		wailsruntime.Quit(ctx)
-
-	} else if runtime.GOOS == "darwin" {
-		if strings.HasSuffix(strings.ToLower(savePath), ".dmg") {
-			go func() {
-				execPath, err := os.Executable()
-				if err != nil {
-					logger.Warnf(context.Background(), "Failed to get executable path: %v", err)
-					exec.Command("open", savePath).Start()
-					wailsruntime.Quit(ctx)
-					return
-				}
-
-				appBundlePath := filepath.Dir(filepath.Dir(filepath.Dir(execPath)))
-				if !strings.HasSuffix(appBundlePath, ".app") {
-					exec.Command("open", savePath).Start()
-					wailsruntime.Quit(ctx)
-					return
-				}
-
-				mountPoint := filepath.Join(os.TempDir(), "WeKnoraUpdateMount")
-				os.MkdirAll(mountPoint, 0755)
-
-				cmdMount := exec.Command("hdiutil", "attach", savePath, "-mountpoint", mountPoint, "-nobrowse", "-quiet")
-				if err := cmdMount.Run(); err != nil {
-					logger.Warnf(context.Background(), "Failed to mount dmg: %v", err)
-					exec.Command("open", savePath).Start()
-					wailsruntime.Quit(ctx)
-					return
-				}
-
-				entries, err := os.ReadDir(mountPoint)
-				if err != nil {
-					exec.Command("hdiutil", "detach", mountPoint, "-force").Run()
-					exec.Command("open", savePath).Start()
-					wailsruntime.Quit(ctx)
-					return
-				}
-
-				var newAppPath string
-				for _, entry := range entries {
-					if strings.HasSuffix(entry.Name(), ".app") {
-						newAppPath = filepath.Join(mountPoint, entry.Name())
-						break
-					}
-				}
-
-				if newAppPath == "" {
-					exec.Command("hdiutil", "detach", mountPoint, "-force").Run()
-					exec.Command("open", savePath).Start()
-					wailsruntime.Quit(ctx)
-					return
-				}
-
-				appDir := filepath.Dir(appBundlePath)
-				scriptPath := filepath.Join(os.TempDir(), "weknora_update.sh")
-				scriptContent := fmt.Sprintf(`#!/bin/bash
-sleep 2
-if ! (rm -rf "%s" && cp -a "%s" "%s"); then
-    osascript -e "do shell script \"rm -rf \\\"%s\\\" && cp -a \\\"%s\\\" \\\"%s\\\"\" with administrator privileges"
-fi
-hdiutil detach "%s" -force
-open "%s"
-rm "$0"
-`, appBundlePath, newAppPath, appDir, appBundlePath, newAppPath, appDir, mountPoint, appBundlePath)
-
-				os.WriteFile(scriptPath, []byte(scriptContent), 0755)
-
-				exec.Command("bash", scriptPath).Start()
-				wailsruntime.Quit(ctx)
-			}()
-		} else {
-			exec.Command("open", savePath).Start()
-			wailsruntime.Quit(ctx)
-		}
-	} else {
-		exec.Command("xdg-open", savePath).Start()
-		wailsruntime.Quit(ctx)
+	if err := os.WriteFile(scriptPath, []byte(scriptContent), 0755); err != nil {
+		logger.Warnf(context.Background(), "Failed to write update script: %v", err)
+		return
 	}
+	cmd := exec.Command("cmd.exe", "/C", "start", "/b", scriptPath)
+	if err := cmd.Start(); err != nil {
+		logger.Warnf(context.Background(), "Failed to start update script: %v", err)
+		return
+	}
+	wailsruntime.Quit(ctx)
 }

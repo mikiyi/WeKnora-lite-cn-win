@@ -14,7 +14,6 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
-	goruntime "runtime"
 	"strconv"
 	"strings"
 	"syscall"
@@ -26,7 +25,6 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/menu/keys"
 	"github.com/wailsapp/wails/v2/pkg/options"
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
-	"github.com/wailsapp/wails/v2/pkg/options/mac"
 
 	"github.com/Tencent/WeKnora/internal/config"
 	"github.com/Tencent/WeKnora/internal/container"
@@ -40,116 +38,12 @@ import (
 	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
-// dragHandlerJS is injected into the webview on DomReady.
-// It bypasses Wails' built-in CSS-variable-based drag detection (which uses
-// getComputedStyle and has timing/inheritance issues with dynamic SPA content)
-// and instead uses robust DOM-traversal via el.closest() plus a Y-position
-// fallback for the top 40px of a layout container, including its children.
-// The "drag"
-// message is sent directly through the WKWebView script-message bridge,
-// which the native Objective-C handler in WailsContext.m converts to
-// [NSWindow performWindowDragWithEvent:].
-const dragHandlerJS = `(function(){
-if(window.__wkDragBound)return;
-window.__wkDragBound=true;
+// desktopBridgeJS 注入桌面 WebView：标记桌面环境、禁用弹性滚动，并拦截外链改用系统浏览器打开。
+const desktopBridgeJS = `(function(){
 document.documentElement.classList.add('wails-desktop');
-
-// Disable rubber-band overscroll that reveals the dark window background
 document.documentElement.style.overscrollBehavior='none';
 document.body.style.overscrollBehavior='none';
 
-if(window.wails&&window.wails.flags){
-  window.wails.flags.cssDragProperty='__disabled__';
-  window.wails.flags.cssDragValue='__never__';
-}
-
-// Prevent native text/image drag-out to fix the "selected and dragged away" issue
-window.addEventListener('dragstart', function(e){
-  e.preventDefault();
-}, true);
-
-var TITLEBAR_H=40;
-
-// We specifically look for Wails' inline style attributes injected by Vue,
-// and custom drag classes, avoiding generic headers like .section-header.
-// .chat-topbar is the window top on the conversation page.
-var dragSel='.logo_row,.menu_top,.chat-topbar,.drag-region,[data-wails-drag],' +
-  '[style*="--wails-draggable: drag"],[style*="--wails-draggable:drag"]';
-
-var noDragSel='button,a,input,select,textarea,[role="button"],' +
-  '.t-button,.t-input,.t-select,.t-textarea,' +
-  '.header-actions,.header-action-btn,.sidebar-toggle,.logo_box,' +
-  '.close-btn,.menu_item,.submenu,.submenu_item,.menu_bottom,' +
-  '.t-popup,.t-dropdown,.t-tooltip,.t-dialog,[data-no-drag],' +
-  '[style*="--wails-draggable: no-drag"],[style*="--wails-draggable:no-drag"]';
-
-var layoutClasses=['main','chat','dialogue-wrap','kb-list-container','kb-list-content',
-  'agent-list-container','agent-list-content','org-list-container','org-list-content','aside_box',
-  'ks-container','ks-content','settings-overlay','knowledge-layout',
-  'faq-manager-wrapper','login-layout'];
-
-function sendDrag(){
-  try{window.webkit.messageHandlers.external.postMessage('drag')}
-  catch(_){try{window.WailsInvoke('drag')}catch(e){}}
-}
-
-function isLayoutEl(el){
-  for(var i=0;i<layoutClasses.length;i++){
-    if(el.classList.contains(layoutClasses[i]))return true;
-  }
-  var tag=el.tagName;
-  return tag==='BODY'||tag==='HTML';
-}
-
-function inTitlebar(el,y){
-  if(y>TITLEBAR_H)return false;
-  var node=el;
-  while(node&&node instanceof Element){
-    if(isLayoutEl(node))return true;
-    node=node.parentElement;
-  }
-  return false;
-}
-
-function shouldDrag(el,y){
-  if(!(el instanceof Element))return false;
-  if(el.closest(noDragSel))return false;
-  if(el.closest(dragSel))return true;
-  if(inTitlebar(el,y))return true;
-  return false;
-}
-
-window.addEventListener('mousedown',function(e){
-  var target=e.target;
-  if(target&&target.nodeType===Node.TEXT_NODE){
-    target=target.parentElement;
-  }
-  if(e.button!==0||e.detail!==1)return;
-  if(!shouldDrag(target,e.clientY))return;
-  // The session title renames on double-click. Wait until the pointer
-  // actually moves so that click still lands; other top-bar hits drag now.
-  var defer=target.closest&&target.closest('.chat-header__title');
-  if(!defer){
-    e.preventDefault();
-    sendDrag();
-    return;
-  }
-  var x=e.clientX,y=e.clientY;
-  function move(ev){
-    if(Math.abs(ev.clientX-x)<4&&Math.abs(ev.clientY-y)<4)return;
-    cleanup();
-    sendDrag();
-  }
-  function up(){cleanup();}
-  function cleanup(){
-    window.removeEventListener('mousemove',move,true);
-    window.removeEventListener('mouseup',up,true);
-  }
-  window.addEventListener('mousemove',move,true);
-  window.addEventListener('mouseup',up,true);
-},true);
-
-// Intercept external link clicks and window.open so they open in the system browser
 document.addEventListener('click',function(e){
   var el=e.target;
   while(el&&el.tagName!=='A')el=el.parentElement;
@@ -179,7 +73,7 @@ window.open=function(url){
 // wailsThemeSyncJS：与 index.html 首屏一致，在 DomReady 再跑一遍，覆盖 Ctrl+R 后 runtime 就绪时机
 const wailsThemeSyncJS = `(function(){try{var t=localStorage.getItem('WeKnora_theme')||'light';if(t==='system')t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';var bg=t==='dark'?'#181818':'#eee';document.documentElement.setAttribute('theme-mode',t);document.documentElement.style.background=bg;document.documentElement.style.minHeight='100%';document.documentElement.style.colorScheme=t==='dark'?'dark':'light';if(document.body){document.body.style.background=bg;document.body.style.minHeight='100%';}var w=window.runtime;if(!w)return;if(t==='dark'){if(w.WindowSetDarkTheme)w.WindowSetDarkTheme();if(w.WindowSetBackgroundColour)w.WindowSetBackgroundColour(24,24,24,255);}else{if(w.WindowSetLightTheme)w.WindowSetLightTheme();if(w.WindowSetBackgroundColour)w.WindowSetBackgroundColour(238,238,238,255);}}catch(e){}})()`
 
-const weknoraGitHubRepoURL = "https://github.com/Tencent/WeKnora"
+const weknoraGitHubRepoURL = "https://github.com/mikiyi/WeKnora-lite-cn-win"
 
 // ensureDesktopLiteEdition marks this process as Lite. cmd/desktop is the
 // Lite app; packaged builds also inject this via ldflags. wails dev often
@@ -192,8 +86,7 @@ func ensureDesktopLiteEdition() {
 func main() {
 	ensureDesktopLiteEdition()
 
-	// For macOS .app bundle, the working directory is usually "/" or the MacOS folder.
-	// We need to change the working directory to the Resources folder where our configs are.
+	// 桌面版在 Windows 上运行：优先把工作目录切换到可执行文件所在或上层的资源目录。
 	execPath, errPath := os.Executable()
 	configRoot, hasConfigRoot := "", false
 	if errPath == nil {
@@ -216,8 +109,8 @@ func main() {
 		strings.EqualFold(strings.TrimSpace(os.Getenv("STREAM_MANAGER_TYPE")), stream.TypeRedis) {
 		_ = os.Setenv("STREAM_MANAGER_TYPE", stream.TypeMemory)
 	}
-	configureDesktopStorage(execPath)
-	configureDesktopFileStorage(execPath)
+	configureDesktopStorage()
+	configureDesktopFileStorage()
 	logger.ConfigureFromEnv()
 
 	// Set Gin mode
@@ -416,7 +309,7 @@ func main() {
 		OnStartup:   app.startup,
 		OnDomReady: func(ctx context.Context) {
 			wailsruntime.WindowExecJS(ctx, wailsThemeSyncJS)
-			wailsruntime.WindowExecJS(ctx, dragHandlerJS)
+			wailsruntime.WindowExecJS(ctx, desktopBridgeJS)
 			// 注入真实 API 根路径（与 window.location.origin 不同）；无 Go 绑定时仍可显示。
 			if u := strings.TrimSpace(app.backendURL); u != "" {
 				apiRoot := strings.TrimRight(u, "/") + "/api/v1"
@@ -433,66 +326,34 @@ func main() {
 			app,
 		},
 		BackgroundColour: &options.RGBA{R: 255, G: 255, B: 255, A: 255},
-		Mac: &mac.Options{
-			TitleBar:             mac.TitleBarHiddenInset(),
-			WebviewIsTransparent: false,
-			WindowIsTranslucent:  false,
-		},
 	})
 	if err != nil {
 		println("Error:", err.Error())
 	}
 }
 
-func configureDesktopStorage(execPath string) {
+func configureDesktopStorage() {
 	// Windows 桌面版：安装目录（如 Program Files）通常不可写，
 	// 把相对/默认的数据库路径重定向到用户配置目录。
-	if goruntime.GOOS == "windows" {
-		configDir, err := os.UserConfigDir()
-		if err != nil {
-			logger.Warnf(context.Background(), "Failed to resolve user config dir: %v", err)
-			return
-		}
-		dbPath := strings.TrimSpace(os.Getenv("DB_PATH"))
-		if dbPath == "" || !filepath.IsAbs(dbPath) {
-			dbPath = filepath.Join(configDir, "WeKnora Lite", "data", "weknora.db")
-		}
-		if err := os.MkdirAll(filepath.Dir(dbPath), 0o755); err != nil {
-			logger.Warnf(context.Background(), "Failed to create desktop DB directory %s: %v", filepath.Dir(dbPath), err)
-			return
-		}
-		_ = os.Setenv("DB_PATH", dbPath)
-		return
-	}
-	if execPath == "" || !strings.Contains(execPath, ".app/Contents/MacOS") {
-		return
-	}
-
-	appSupportDir, err := defaultMacAppSupportDir(execPath)
+	configDir, err := os.UserConfigDir()
 	if err != nil {
-		logger.Warnf(context.Background(), "Failed to resolve app support dir: %v", err)
+		logger.Warnf(context.Background(), "Failed to resolve user config dir: %v", err)
 		return
 	}
-
-	legacyResourcesDir := filepath.Join(filepath.Dir(filepath.Dir(execPath)), "Resources")
-	targetDataDir := filepath.Join(appSupportDir, "data")
-	migrateLegacyDesktopData(legacyResourcesDir, targetDataDir)
-
-	dbPath := resolveDesktopDataPath(os.Getenv("DB_PATH"), filepath.Join("data", "weknora.db"), appSupportDir)
-
+	dbPath := strings.TrimSpace(os.Getenv("DB_PATH"))
+	if dbPath == "" || !filepath.IsAbs(dbPath) {
+		dbPath = filepath.Join(configDir, "WeKnora Lite", "data", "weknora.db")
+	}
 	if err := os.MkdirAll(filepath.Dir(dbPath), 0o755); err != nil {
 		logger.Warnf(context.Background(), "Failed to create desktop DB directory %s: %v", filepath.Dir(dbPath), err)
+		return
 	}
-
 	_ = os.Setenv("DB_PATH", dbPath)
 }
 
-// configureDesktopFileStorage points Lite file uploads at ~/.weknora/data/files.
-// wails dev is not always inside a packaged .app, so this runs for every
-// desktop process. An explicit absolute directory is kept; the Docker default
-// /data/files is not writable on macOS and is replaced. Uploads move over from
-// wherever the previous build kept them.
-func configureDesktopFileStorage(execPath string) {
+// configureDesktopFileStorage 将 Lite 上传文件目录指向用户目录下的 .weknora\data\files。
+// 显式配置的绝对目录保持不变；Docker 默认 /data/files 与相对路径会被替换。
+func configureDesktopFileStorage() {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		logger.Warnf(context.Background(), "Failed to resolve home dir for file storage: %v", err)
@@ -502,9 +363,6 @@ func configureDesktopFileStorage(execPath string) {
 	raw := strings.TrimSpace(os.Getenv("LOCAL_STORAGE_BASE_DIR"))
 	if !useDesktopFilesDir(raw) {
 		return
-	}
-	if appSupport, err := defaultMacAppSupportDir(execPath); err == nil {
-		migrateDesktopFiles(legacyDesktopFilesDir(raw, appSupport), filesPath)
 	}
 	if err := os.MkdirAll(filesPath, 0o755); err != nil {
 		logger.Warnf(context.Background(), "Failed to create desktop files directory %s: %v", filesPath, err)
@@ -530,67 +388,6 @@ func useDesktopFilesDir(raw string) bool {
 	default:
 		return !filepath.IsAbs(cleaned) && !strings.HasPrefix(normalized, "/")
 	}
-}
-
-// legacyDesktopFilesDir is where the previous build stored uploads: raw
-// resolved under the bundle's Application Support dir, or its data/files
-// default when raw is empty or the absolute Docker default.
-func legacyDesktopFilesDir(raw, appSupportDir string) string {
-	if filepath.IsAbs(strings.TrimSpace(raw)) {
-		raw = ""
-	}
-	return resolveDesktopDataPath(raw, filepath.Join("data", "files"), appSupportDir)
-}
-
-func migrateDesktopFiles(oldDir, newDir string) {
-	if filepath.Clean(oldDir) == filepath.Clean(newDir) {
-		return
-	}
-	info, err := os.Stat(oldDir)
-	if err != nil || !info.IsDir() {
-		return
-	}
-	if _, err := os.Stat(newDir); err == nil {
-		logger.Warnf(context.Background(),
-			"Desktop files already exist at %s; leaving %s in place", newDir, oldDir)
-		return
-	}
-	if err := os.MkdirAll(filepath.Dir(newDir), 0o755); err != nil {
-		logger.Warnf(context.Background(), "Failed to create %s: %v", filepath.Dir(newDir), err)
-		return
-	}
-	if err := os.Rename(oldDir, newDir); err != nil {
-		logger.Warnf(context.Background(), "Failed to migrate desktop files from %s to %s: %v", oldDir, newDir, err)
-	}
-}
-
-func defaultMacAppSupportDir(execPath string) (string, error) {
-	homeDir, err := os.UserHomeDir()
-	if err != nil {
-		return "", err
-	}
-
-	appName := "WeKnora Lite"
-	if idx := strings.Index(execPath, ".app/Contents/MacOS"); idx >= 0 {
-		bundleName := filepath.Base(execPath[:idx+4])
-		if trimmed := strings.TrimSuffix(bundleName, ".app"); trimmed != "" {
-			appName = trimmed
-		}
-	}
-
-	return filepath.Join(homeDir, "Library", "Application Support", appName), nil
-}
-
-func resolveDesktopDataPath(rawPath, defaultRelativePath, appSupportDir string) string {
-	trimmed := strings.TrimSpace(rawPath)
-	if trimmed == "" {
-		trimmed = defaultRelativePath
-	}
-	if filepath.IsAbs(trimmed) {
-		return filepath.Clean(trimmed)
-	}
-	trimmed = strings.TrimPrefix(trimmed, "."+string(filepath.Separator))
-	return filepath.Join(appSupportDir, filepath.Clean(trimmed))
 }
 
 // desktopAPIProxy forwards the webview to the loopback Gin server. Pairing
@@ -684,25 +481,6 @@ func desktopPreferredLANIPv4() net.IP {
 		return nil
 	}
 	return la.IP.To4()
-}
-
-func migrateLegacyDesktopData(resourcesDir, targetDataDir string) {
-	legacyDataDir := filepath.Join(resourcesDir, "data")
-	if info, err := os.Stat(legacyDataDir); err != nil || !info.IsDir() {
-		return
-	}
-	if _, err := os.Stat(targetDataDir); err == nil {
-		return
-	}
-	if err := os.MkdirAll(filepath.Dir(targetDataDir), 0o755); err != nil {
-		logger.Warnf(context.Background(), "Failed to create app support parent dir %s: %v", filepath.Dir(targetDataDir), err)
-		return
-	}
-	if err := os.Rename(legacyDataDir, targetDataDir); err != nil {
-		logger.Warnf(context.Background(), "Failed to migrate legacy desktop data from %s to %s: %v", legacyDataDir, targetDataDir, err)
-		return
-	}
-	logger.Infof(context.Background(), "Migrated legacy desktop data to %s", targetDataDir)
 }
 
 func listenWithRetry(addr string, maxRetries int, baseDelay time.Duration) (net.Listener, error) {

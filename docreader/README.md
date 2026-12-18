@@ -6,9 +6,9 @@ DocReader 是 WeKnora 项目中负责文档解析和处理的 gRPC 服务。它�
 
 - ZIP 文件最多 8192 项，中央目录最多 4 MiB，单项解压最多 64 MiB，总计最多 256 MiB。仅支持存储和 Deflate，拒绝分卷和 ZIP64 目录。原生转换结果最多 128 MiB。大文件可拆分后重试。
 
-## Docker Compose 环境变量配置
+## 环境变量配置
 
-在 `docker-compose.yml` 文件中，docreader 服务配置了以下环境变量：
+WeKnora Lite 默认使用内置 Simple 解析引擎，不启动 DocReader 服务。如需独立部署 DocReader，可参考以下环境变量：
 
 ```yaml
 docreader:
@@ -45,7 +45,7 @@ docreader:
   # .env 文件
   MINIO_PORT=9000
   ```
-  或直接在 docker-compose.yml 中修改：
+  或直接在部署配置中修改：
   ```yaml
   - MINIO_PUBLIC_ENDPOINT=http://192.168.1.100:9000  # 使用实际 IP
   ```
@@ -74,7 +74,7 @@ docreader:
 
 ## 其他可配置的环境变量
 
-除了 docker-compose.yml 中已配置的变量外，DocReader 还支持以下环境变量（可根据需要添加）：
+除了上述变量外，DocReader 还支持以下环境变量（可根据需要添加）：
 
 ### gRPC 配置
 

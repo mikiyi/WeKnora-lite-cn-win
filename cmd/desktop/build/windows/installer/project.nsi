@@ -103,7 +103,7 @@ Section
     SetOutPath "$INSTDIR\licenses"
     File /r "..\..\..\..\..\licenses\*"
     SetOutPath $INSTDIR
-    File /oname=README.md "..\..\..\..\..\README.md"
+    File /oname=README.md "..\..\..\..\..\docs\LITE.md"
 
     CreateShortcut "$SMPROGRAMS\${INFO_PRODUCTNAME}.lnk" "$INSTDIR\${PRODUCT_EXECUTABLE}"
     CreateShortCut "$DESKTOP\${INFO_PRODUCTNAME}.lnk" "$INSTDIR\${PRODUCT_EXECUTABLE}"

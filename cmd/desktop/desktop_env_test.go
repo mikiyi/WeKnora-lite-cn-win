@@ -16,22 +16,10 @@ func writeConfig(t *testing.T, root string) {
 	require.NoError(t, os.WriteFile(filepath.Join(root, "config", "config.yaml"), nil, 0o644))
 }
 
-func TestDesktopConfigRootPrefersThePackagedResources(t *testing.T) {
-	base := t.TempDir()
-	contents := filepath.Join(base, "WeKnora Lite.app", "Contents")
-	writeConfig(t, filepath.Join(contents, "Resources"))
-	writeConfig(t, base)
-
-	root, ok := desktopConfigRoot(filepath.Join(contents, "MacOS", "WeKnora Lite"))
-	require.True(t, ok)
-	require.Equal(t, filepath.Join(contents, "Resources"), root)
-}
-
 func TestDesktopConfigRootFindsTheRepoFromADevBundle(t *testing.T) {
 	repo := t.TempDir()
 	writeConfig(t, repo)
-	exe := filepath.Join(repo, "cmd", "desktop", "build", "bin",
-		"WeKnora Lite.app", "Contents", "MacOS", "WeKnora Lite")
+	exe := filepath.Join(repo, "cmd", "desktop", "build", "bin", "WeKnora Lite.exe")
 
 	root, ok := desktopConfigRoot(exe)
 	require.True(t, ok)
