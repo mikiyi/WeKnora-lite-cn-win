@@ -12,7 +12,9 @@ WeKnora Lite 是可在单台 Windows 电脑上离线运行的个人知识库问�
 
 程序会自动读取同目录下的 `config\config.yaml`、`web\` 页面与 `.env.lite`，数据默认保存在 `data\` 目录。
 
-### Windows 桌面版
+### Windows 桌面版（推荐，免构建）
+
+发行包或源码仓库根目录已附带独立安装包 `WeKnora Lite-amd64-installer.exe`，可直接复制到其他 Windows 电脑安装，无需安装 Go、Node.js、Docker 等环境：
 
 运行 `WeKnora Lite-amd64-installer.exe` 安装后，双击桌面快捷方式启动。数据库保存在 `%APPDATA%\WeKnora Lite\data\weknora.db`，上传文件保存在 `%USERPROFILE%\.weknora\data\files`。
 

@@ -12,6 +12,16 @@ WeKnora Lite 是可在单台 Windows 电脑上离线运行的知识库问答工�
 
 ## 快速开始
 
+### Windows 桌面版（推荐，免构建）
+
+仓库根目录已附带独立安装包 [WeKnora Lite-amd64-installer.exe](<./WeKnora Lite-amd64-installer.exe>)，无需源码构建，可直接复制到其他 Windows 电脑安装：
+
+1. 双击运行仓库根目录的 `WeKnora Lite-amd64-installer.exe`，按中文向导完成安装（需要管理员权限）。
+2. 双击桌面快捷方式 **WeKnora Lite** 启动。
+3. 在「设置 → 模型」配置 Ollama 本地模型或 OpenAI 兼容模型，创建知识库并上传文档即可问答。
+
+桌面版不需要安装 Go、Node.js、Docker、Redis 等开发或服务环境；数据默认保存在 `%APPDATA%\WeKnora Lite\data`，上传文件保存在 `%USERPROFILE%\.weknora\data\files`。
+
 ### 绿色版
 
 1. 解压 `WeKnora-lite_<版本>_windows_amd64.zip` 到可写目录（如 `D:\WeKnoraLite`）。
@@ -19,9 +29,7 @@ WeKnora Lite 是可在单台 Windows 电脑上离线运行的知识库问答工�
 3. 浏览器打开 `http://127.0.0.1:8080`。
 4. 在「设置 → 模型」配置 Ollama 本地模型或 OpenAI 兼容模型，创建知识库并上传文档即可问答。
 
-### Windows 桌面版
-
-运行 `WeKnora Lite-amd64-installer.exe` 安装，双击桌面快捷方式启动。数据保存在 `%APPDATA%\WeKnora Lite\data`，上传文件保存在 `%USERPROFILE%\.weknora\data\files`。
+当前仓库的绿色压缩包位于 `dist\WeKnora-lite_0.9.1_windows_amd64.zip`，也可通过 `scripts\win\package.ps1` 重新生成。
 
 更详细的安装、配置、快速上手、核心功能、API、开发与常见问题说明见 [docs/LITE.md](./docs/LITE.md)。
 
@@ -59,6 +67,7 @@ powershell -ExecutionPolicy Bypass -File scripts\win\verify.ps1 -SkipBuild
 
 | 路径 | 说明 |
 | --- | --- |
+| `WeKnora Lite-amd64-installer.exe` | Windows 桌面版独立安装包（免构建，可直接运行） |
 | `cmd/server` | 服务端主程序（默认 Lite 版） |
 | `cmd/desktop` | Windows 桌面版（Wails） |
 | `internal/` | 后端业务代码 |

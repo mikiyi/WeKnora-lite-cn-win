@@ -19,11 +19,11 @@
 
 程序会自动读取同目录下的 `config\config.yaml`、`web\` 前端页面和 `.env.lite` 配置，并在 `data\` 目录保存 SQLite 数据库、上传文件与密钥。
 
-## 方式二：Windows 桌面版
+## 方式二：Windows 桌面版（推荐，免构建）
 
-安装包 `WeKnora Lite-amd64-installer.exe` 会安装原生桌面应用：
+安装包 `WeKnora Lite-amd64-installer.exe` 已放在源码仓库根目录（也可从发行产物获取），是独立安装程序，可直接复制到其他 Windows 电脑使用，无需安装 Go、Node.js、Docker 等环境：
 
-1. 运行安装程序并完成安装。
+1. 双击运行 `WeKnora Lite-amd64-installer.exe` 并按向导完成安装（需要管理员权限）。
 2. 双击桌面快捷方式启动。
 3. 首次启动会自动创建本地数据目录与密钥；数据库保存在 `%APPDATA%\WeKnora Lite\data\weknora.db`，上传文件保存在 `%USERPROFILE%\.weknora\data\files`。
 
