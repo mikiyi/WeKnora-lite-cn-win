@@ -37,9 +37,16 @@ func TestUseDesktopFilesDirReplacesDockerDefault(t *testing.T) {
 	require.False(t, useDesktopFilesDir("/Users/dev/custom-files"))
 }
 
+func setTestHome(t *testing.T, home string) {
+	t.Helper()
+	// Windows 的 os.UserHomeDir 读取 USERPROFILE，Unix 读取 HOME，测试同时隔离两者。
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+}
+
 func TestConfigureDesktopFileStorageUsesHomeWeKnora(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("HOME", home)
+	setTestHome(t, home)
 	t.Setenv("LOCAL_STORAGE_BASE_DIR", "/data/files")
 	configureDesktopFileStorage("")
 	require.Equal(t, filepath.Join(home, ".weknora", "data", "files"), os.Getenv("LOCAL_STORAGE_BASE_DIR"))
@@ -57,7 +64,7 @@ func TestLegacyDesktopFilesDirFollowsTheOldResolution(t *testing.T) {
 
 func TestConfigureDesktopFileStorageMigratesFromTheBundleDir(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("HOME", home)
+	setTestHome(t, home)
 	t.Setenv("LOCAL_STORAGE_BASE_DIR", "custom/files")
 	old := filepath.Join(home, "Library", "Application Support", "WeKnora", "custom", "files")
 	require.NoError(t, os.MkdirAll(filepath.Join(old, "1"), 0o755))
@@ -103,7 +110,8 @@ func TestSaveApprovalModeRoundTrips(t *testing.T) {
 
 func TestProjectDirsRoundTrip(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	dirs := []string{"/Users/dev/My Project", "/Users/dev/other"}
+	base := t.TempDir()
+	dirs := []string{filepath.Join(base, "My Project"), filepath.Join(base, "other")}
 	require.NoError(t, SaveProjectDirs(dirs))
 	require.Equal(t, dirs, LoadProjectDirs())
 }

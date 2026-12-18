@@ -130,7 +130,7 @@ func (a *App) PickProjectDir() (string, error) {
 	defer a.pickingDir.Store(false)
 
 	dir, err := wailsruntime.OpenDirectoryDialog(a.ctx, wailsruntime.OpenDialogOptions{
-		Title:                "Select Project Directory",
+		Title:                "选择项目目录",
 		CanCreateDirectories: true,
 	})
 	if err != nil {

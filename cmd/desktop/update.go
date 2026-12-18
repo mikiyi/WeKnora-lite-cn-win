@@ -36,10 +36,10 @@ func checkUpdate(ctx context.Context, currentVersion string, showUpToDate bool, 
 			if showUpToDate {
 				wailsruntime.MessageDialog(ctx, wailsruntime.MessageDialogOptions{
 					Type:          wailsruntime.InfoDialog,
-					Title:         "Check for Updates",
-					Message:       "Unable to determine the current version. Cannot check for updates.",
-					Buttons:       []string{"OK"},
-					DefaultButton: "OK",
+					Title:         "检查更新",
+					Message:       "无法确定当前版本，无法检查更新。",
+					Buttons:       []string{"确定"},
+					DefaultButton: "确定",
 				})
 			}
 			return
@@ -70,10 +70,10 @@ func checkUpdate(ctx context.Context, currentVersion string, showUpToDate bool, 
 			if showUpToDate {
 				wailsruntime.MessageDialog(ctx, wailsruntime.MessageDialogOptions{
 					Type:          wailsruntime.ErrorDialog,
-					Title:         "Check Update Failed",
-					Message:       fmt.Sprintf("Failed to connect to GitHub to check for updates:\n%v", err),
-					Buttons:       []string{"OK"},
-					DefaultButton: "OK",
+					Title:         "检查更新失败",
+					Message:       fmt.Sprintf("连接 GitHub 检查更新失败：\n%v", err),
+					Buttons:       []string{"确定"},
+					DefaultButton: "确定",
 				})
 			}
 			return
@@ -83,16 +83,16 @@ func checkUpdate(ctx context.Context, currentVersion string, showUpToDate bool, 
 		if resp.StatusCode != http.StatusOK {
 			logger.Warnf(context.Background(), "GitHub API returned status code: %d", resp.StatusCode)
 			if showUpToDate {
-				msg := fmt.Sprintf("GitHub API returned an unexpected status code: %d", resp.StatusCode)
+				msg := fmt.Sprintf("GitHub API 返回了异常状态码：%d", resp.StatusCode)
 				if resp.StatusCode == 403 {
-					msg = "GitHub API rate limit exceeded. Please try again later."
+					msg = "GitHub API 调用频率超限，请稍后重试。"
 				}
 				wailsruntime.MessageDialog(ctx, wailsruntime.MessageDialogOptions{
 					Type:          wailsruntime.ErrorDialog,
-					Title:         "Check Update Failed",
+					Title:         "检查更新失败",
 					Message:       msg,
-					Buttons:       []string{"OK"},
-					DefaultButton: "OK",
+					Buttons:       []string{"确定"},
+					DefaultButton: "确定",
 				})
 			}
 			return
@@ -119,15 +119,15 @@ func checkUpdate(ctx context.Context, currentVersion string, showUpToDate bool, 
 					return
 				}
 
-				msg := fmt.Sprintf("A new version of WeKnora Lite is available!\n\nCurrent version: %s\nLatest version: %s\n\nWould you like to download it now?", currentVersion, latestVersion)
+				msg := fmt.Sprintf("WeKnora Lite 有新版本可用！\n\n当前版本：%s\n最新版本：%s\n\n是否现在下载？", currentVersion, latestVersion)
 				choice, _ := wailsruntime.MessageDialog(ctx, wailsruntime.MessageDialogOptions{
 					Type:          wailsruntime.InfoDialog,
-					Title:         "Update Available",
+					Title:         "发现新版本",
 					Message:       msg,
-					Buttons:       []string{"Download", "Cancel"},
-					DefaultButton: "Download",
+					Buttons:       []string{"下载", "取消"},
+					DefaultButton: "下载",
 				})
-				if choice == "Download" {
+				if choice == "下载" {
 					if assetURL != "" {
 						downloadAndInstall(ctx, assetURL, assetName, currentVersion, latestVersion, false)
 					} else {
@@ -142,10 +142,10 @@ func checkUpdate(ctx context.Context, currentVersion string, showUpToDate bool, 
 		if showUpToDate {
 			wailsruntime.MessageDialog(ctx, wailsruntime.MessageDialogOptions{
 				Type:          wailsruntime.InfoDialog,
-				Title:         "Up to Date",
-				Message:       fmt.Sprintf("You are using the latest version of WeKnora Lite.\n\nCurrent version: %s", currentVersion),
-				Buttons:       []string{"OK"},
-				DefaultButton: "OK",
+				Title:         "已是最新版本",
+				Message:       fmt.Sprintf("当前已是最新版本的 WeKnora Lite。\n\n当前版本：%s", currentVersion),
+				Buttons:       []string{"确定"},
+				DefaultButton: "确定",
 			})
 		}
 	}()
@@ -219,10 +219,10 @@ func downloadAndInstall(ctx context.Context, url string, filename string, curren
 			if !silent {
 				wailsruntime.MessageDialog(ctx, wailsruntime.MessageDialogOptions{
 					Type:          wailsruntime.ErrorDialog,
-					Title:         "Download Failed",
-					Message:       fmt.Sprintf("Failed to download the update:\n%v", err),
-					Buttons:       []string{"OK"},
-					DefaultButton: "OK",
+					Title:         "下载失败",
+					Message:       fmt.Sprintf("下载更新失败：\n%v", err),
+					Buttons:       []string{"确定"},
+					DefaultButton: "确定",
 				})
 			}
 			return
@@ -234,10 +234,10 @@ func downloadAndInstall(ctx context.Context, url string, filename string, curren
 			if !silent {
 				wailsruntime.MessageDialog(ctx, wailsruntime.MessageDialogOptions{
 					Type:          wailsruntime.ErrorDialog,
-					Title:         "Download Failed",
-					Message:       fmt.Sprintf("Server returned status: %d", resp.StatusCode),
-					Buttons:       []string{"OK"},
-					DefaultButton: "OK",
+					Title:         "下载失败",
+					Message:       fmt.Sprintf("服务器返回状态码：%d", resp.StatusCode),
+					Buttons:       []string{"确定"},
+					DefaultButton: "确定",
 				})
 			}
 			return
@@ -249,10 +249,10 @@ func downloadAndInstall(ctx context.Context, url string, filename string, curren
 			if !silent {
 				wailsruntime.MessageDialog(ctx, wailsruntime.MessageDialogOptions{
 					Type:          wailsruntime.ErrorDialog,
-					Title:         "Save Failed",
-					Message:       fmt.Sprintf("Failed to save the update file:\n%v", err),
-					Buttons:       []string{"OK"},
-					DefaultButton: "OK",
+					Title:         "保存失败",
+					Message:       fmt.Sprintf("保存更新文件失败：\n%v", err),
+					Buttons:       []string{"确定"},
+					DefaultButton: "确定",
 				})
 			}
 			return
@@ -265,10 +265,10 @@ func downloadAndInstall(ctx context.Context, url string, filename string, curren
 			if !silent {
 				wailsruntime.MessageDialog(ctx, wailsruntime.MessageDialogOptions{
 					Type:          wailsruntime.ErrorDialog,
-					Title:         "Download Error",
-					Message:       fmt.Sprintf("An error occurred while downloading:\n%v", err),
-					Buttons:       []string{"OK"},
-					DefaultButton: "OK",
+					Title:         "下载出错",
+					Message:       fmt.Sprintf("下载过程中发生错误：\n%v", err),
+					Buttons:       []string{"确定"},
+					DefaultButton: "确定",
 				})
 			}
 			return
@@ -279,13 +279,13 @@ func downloadAndInstall(ctx context.Context, url string, filename string, curren
 		// Prompt user to restart
 		choice, _ := wailsruntime.MessageDialog(ctx, wailsruntime.MessageDialogOptions{
 			Type:          wailsruntime.InfoDialog,
-			Title:         "Update Ready",
-			Message:       fmt.Sprintf("WeKnora Lite %s has been downloaded successfully.\n\nWould you like to restart and install the new version now?", latestVersion),
-			Buttons:       []string{"Restart Now", "Later"},
-			DefaultButton: "Restart Now",
+			Title:         "更新已就绪",
+			Message:       fmt.Sprintf("WeKnora Lite %s 已下载完成。\n\n是否立即重启并安装新版本？", latestVersion),
+			Buttons:       []string{"立即重启", "稍后"},
+			DefaultButton: "立即重启",
 		})
 
-		if choice == "Restart Now" {
+		if choice == "立即重启" {
 			applyUpdateAndRestart(ctx, savePath)
 		}
 	}()

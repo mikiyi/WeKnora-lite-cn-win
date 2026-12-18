@@ -356,44 +356,42 @@ func main() {
 	time.Sleep(500 * time.Millisecond)
 
 	// Create application with options
-	// macOS app menu
+	// 桌面版菜单（统一使用简体中文）
 	AppMenu := menu.NewMenu()
 	FileMenu := AppMenu.AddSubmenu("WeKnora Lite")
-	FileMenu.AddText("About WeKnora", keys.CmdOrCtrl("i"), func(_ *menu.CallbackData) {
+	FileMenu.AddText("关于 WeKnora Lite", keys.CmdOrCtrl("i"), func(_ *menu.CallbackData) {
 		if app.ctx == nil {
 			return
 		}
 		choice, err := wailsruntime.MessageDialog(app.ctx, wailsruntime.MessageDialogOptions{
 			Type:          wailsruntime.InfoDialog,
 			Title:         "WeKnora Lite",
-			Message:       fmt.Sprintf("WeKnora Lite — Desktop Edition\n\nA RAG framework for document understanding and semantic Q&A over complex, heterogeneous content.\n\nVersion %s\n© 2026 Tencent\n\nGitHub:\n%s", desktopAboutVersion(), weknoraGitHubRepoURL),
-			Buttons:       []string{"Open GitHub", "OK"},
-			DefaultButton: "OK",
+			Message:       fmt.Sprintf("WeKnora Lite — 桌面版\n\n面向复杂异构文档的本地知识库检索与语义问答工具。\n\n版本 %s\n© 2026 Tencent\n\nGitHub：\n%s", desktopAboutVersion(), weknoraGitHubRepoURL),
+			Buttons:       []string{"打开 GitHub", "确定"},
+			DefaultButton: "确定",
 		})
 		if err != nil {
 			logger.Warnf(context.Background(), "About dialog: %v", err)
 			return
 		}
-		if choice == "Open GitHub" {
+		if choice == "打开 GitHub" {
 			wailsruntime.BrowserOpenURL(app.ctx, weknoraGitHubRepoURL)
 		}
 	})
-	FileMenu.AddText("Check for Updates...", nil, func(_ *menu.CallbackData) {
+	FileMenu.AddText("检查更新...", nil, func(_ *menu.CallbackData) {
 		if app.ctx == nil {
 			return
 		}
 		checkUpdate(app.ctx, desktopAboutVersion(), true, false)
 	})
 	FileMenu.AddSeparator()
-	FileMenu.AddText("Quit", keys.CmdOrCtrl("q"), func(_ *menu.CallbackData) {
+	FileMenu.AddText("退出", keys.CmdOrCtrl("q"), func(_ *menu.CallbackData) {
 		app.shutdown(context.Background())
 		os.Exit(0)
 	})
 
-	AppMenu.Append(menu.EditMenu())
-
-	ViewMenu := AppMenu.AddSubmenu("View")
-	ViewMenu.AddText("Reload", keys.CmdOrCtrl("r"), func(_ *menu.CallbackData) {
+	ViewMenu := AppMenu.AddSubmenu("视图")
+	ViewMenu.AddText("重新加载", keys.CmdOrCtrl("r"), func(_ *menu.CallbackData) {
 		if app.ctx != nil {
 			wailsruntime.EventsEmit(app.ctx, "app:reload")
 		}
@@ -525,11 +523,12 @@ func useDesktopFilesDir(raw string) bool {
 		return true
 	}
 	cleaned := filepath.Clean(trimmed)
-	switch cleaned {
-	case "/data/files", "data/files", filepath.Join(".", "data", "files"):
+	normalized := filepath.ToSlash(cleaned)
+	switch normalized {
+	case "/data/files", "data/files", "./data/files":
 		return true
 	default:
-		return !filepath.IsAbs(cleaned)
+		return !filepath.IsAbs(cleaned) && !strings.HasPrefix(normalized, "/")
 	}
 }
 
