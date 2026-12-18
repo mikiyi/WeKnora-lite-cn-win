@@ -77,4 +77,8 @@ powershell -ExecutionPolicy Bypass -File scripts\win\verify.ps1 -SkipBuild
 
 ## 许可证
 
-本项目基于 [MIT](./LICENSE) 协议发布，第三方组件许可见 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) 与 [`licenses/`](./licenses)。
+本项目基于腾讯 WeKnora（MIT 协议）进行 Windows 简体中文 Lite 版改造，并继续遵循 [MIT 许可证](./LICENSE) 发布。
+
+- 原始 WeKnora 的版权声明与 MIT 许可条款完整保留在 [LICENSE](./LICENSE) 中；使用、复制、修改、合并、发布、分发、再许可或销售本软件时，须保留上述版权声明与许可声明。
+- 软件按“现状”提供，不附带任何明示或暗示的担保；具体条款以 [LICENSE](./LICENSE) 为准。
+- 第三方组件仍适用其各自许可证，详见 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) 与 [`licenses/`](./licenses)；发行包中随附 `LICENSE`、`THIRD_PARTY_NOTICES.md` 及 `licenses/` 目录。

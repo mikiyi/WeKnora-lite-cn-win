@@ -97,3 +97,11 @@ powershell -ExecutionPolicy Bypass -File scripts\win\verify.ps1 -SkipBuild
 **数据如何备份与重置？** 停止程序后备份或删除 `data\` 目录即可。
 
 **与标准版的区别？** Lite 版仅支持 Windows、单空间、本地 SQLite 与 Simple 解析引擎；标准版支持多平台部署、多空间协作和更多解析引擎。
+
+## 七、许可证与版权
+
+WeKnora Lite（Windows 中文版）基于腾讯 WeKnora 进行 Windows 定向改造，遵循 MIT 开源许可证发布。
+
+- 原始 WeKnora 的版权声明与 MIT 许可条款完整保留在源码仓库及发行包根目录的 `LICENSE` 文件中；使用、复制、修改和再分发时须保留该版权声明与许可声明。
+- 本软件按“现状”提供，不附带任何明示或暗示的担保；具体条款以 `LICENSE` 为准。
+- 第三方组件仍适用其各自许可证，详见发行包根目录的 `THIRD_PARTY_NOTICES.md` 与 `licenses/` 目录。

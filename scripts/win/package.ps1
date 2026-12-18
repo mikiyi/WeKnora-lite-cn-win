@@ -45,6 +45,11 @@ Copy-Item "dist\win\WeKnora-lite.exe" $stageDir
 Copy-Item "web" (Join-Path $stageDir "web") -Recurse
 Copy-Item "config" (Join-Path $stageDir "config") -Recurse
 Copy-Item ".env.lite.example" $stageDir
+foreach ($notice in @("LICENSE", "THIRD_PARTY_NOTICES.md")) {
+    if (Test-Path $notice) {
+        Copy-Item $notice $stageDir
+    }
+}
 if (Test-Path "licenses") {
     Copy-Item "licenses" (Join-Path $stageDir "licenses") -Recurse
 }

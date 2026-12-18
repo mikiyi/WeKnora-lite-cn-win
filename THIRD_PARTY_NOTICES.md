@@ -3,11 +3,10 @@
 This file supplements the third-party notices in `LICENSE`. The MIT license
 for WeKnora's own code does not replace the licenses of third-party components.
 Keep this file, `LICENSE`, and the `licenses/` directory with redistributed
-backend and desktop packages. `scripts/copy-licenses.sh` adds checksum-verified
-source archives at packaging time; they are not stored in this Git repository.
-Container distributions include the complete bundle in `/app`;
-macOS applications include them in `Contents/Resources`.
-Windows installers place them next to the installed executable.
+backend and desktop packages. The Windows Lite zip and installer place them
+next to the executable or README. Third-party source archives listed below are
+not stored in this Git repository; obtain them from the referenced upstream
+repositories or Go module proxy when required by their licenses.
 
 ## Go MySQL Driver
 
@@ -78,21 +77,16 @@ the tool itself, retain its license and provide its corresponding source too.
 When upgrading either MPL module, update the version, license, and SHA-256 pin in
 `licenses/sources/modules.tsv` together. Archives are unmodified Go module proxy
 ZIPs, including their original copyright notices. Verify them with
-`go mod download -json` and the module's `go.sum` entry before updating.
-`scripts/check-license-bundle.sh` checks the pins and notices without downloading
-dependencies. `scripts/copy-licenses.sh DESTINATION` obtains the pinned archives
-through Go's configured `GOPROXY` and module cache, verifies their SHA-256 hashes,
-and includes them in the destination bundle. Offline packaging requires those
-module archives to be present in the Go module cache beforehand. To verify a
-packaged source directory, run `scripts/check-license-bundle.sh PATH/TO/licenses/sources`.
+`go mod download -json` and the module's `go.sum` entry before updating. If you
+redistribute MPL-covered binaries, make the corresponding source archives
+available as required by MPL-2.0.
 
 ## Docreader OCR page-preprocessing components (Python)
 
 The docreader service straightens and crops photographed pages before OCR. That
-capability adds the following Python components to the docreader image. They are
-redistributed inside the container image, so their notices travel here rather
-than in `licenses/sources/modules.tsv`, which records Go modules only
-(`scripts/check-license-bundle.sh` verifies that manifest against `go.mod`).
+capability adds the following Python components to the docreader image. Their
+notices are recorded here; `licenses/sources/modules.tsv` records Go modules
+only.
 
 ### RapidOCR
 
